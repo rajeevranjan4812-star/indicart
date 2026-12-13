@@ -22,6 +22,7 @@ const cartSlice = createSlice({
     addToCart: (state, action) => {
       const { product, quantity = 1 } = action.payload || {};
       if (!product || product.id === undefined || product.id === null) return;
+      if (product.inStock === false) return;
 
       const maxStock =
         typeof product.stock === 'number' && Number.isFinite(product.stock) && product.stock >= 0

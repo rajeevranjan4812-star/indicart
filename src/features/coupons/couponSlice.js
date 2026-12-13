@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
 import { validateCoupon, DEMO_COUPONS } from '../../utils/coupons';
+import { clearCart, removeAppliedCoupon } from '../cart/cartSlice';
 
 /**
  * ARCHITECTURE EXPLANATION (Requirement 1 & 4):
@@ -53,6 +54,14 @@ const couponSlice = createSlice({
       .addCase(applyCouponThunk.rejected, (state, action) => {
         state.isApplying = false;
         state.error = action.payload || 'Failed to apply coupon.';
+      })
+      .addCase(clearCart, (state) => {
+        state.appliedCoupon = null;
+        state.error = null;
+      })
+      .addCase(removeAppliedCoupon, (state) => {
+        state.appliedCoupon = null;
+        state.error = null;
       });
   },
 });

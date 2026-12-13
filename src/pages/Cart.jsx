@@ -7,12 +7,63 @@ import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import ProductImage from '../components/common/ProductImage';
 
+const CartQuantityInput = ({ quantity, maxStock, title, onCommit }) => {
+  const [prevQuantity, setPrevQuantity] = useState(quantity);
+  const [draft, setDraft] = useState(String(quantity));
+
+  if (prevQuantity !== quantity) {
+    setPrevQuantity(quantity);
+    setDraft(String(quantity));
+  }
+
+  const commitValue = () => {
+    const num = parseInt(draft, 10);
+    if (Number.isNaN(num) || num < 1) {
+      setDraft(String(quantity));
+      return;
+    }
+    const clamped = Math.min(num, maxStock);
+    setDraft(String(clamped));
+    if (clamped !== quantity) {
+      onCommit(clamped);
+    }
+  };
+
+  return (
+    <input
+      type="number"
+      min="1"
+      max={maxStock}
+      value={draft}
+      aria-label={`Quantity for ${title}`}
+      onChange={(e) => {
+        const val = e.target.value;
+        setDraft(val);
+        const num = parseInt(val, 10);
+        if (!Number.isNaN(num) && num >= 1 && num <= maxStock) {
+          onCommit(num);
+        }
+      }}
+      onBlur={commitValue}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitValue();
+          e.currentTarget.blur();
+        }
+      }}
+      className="w-12 text-center text-xs font-bold text-slate-800 bg-transparent border-x border-slate-200 focus:outline-none focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+    />
+  );
+};
+
 const Cart = () => {
   const navigate = useNavigate();
   const {
     cartItems,
     totals,
     appliedCoupon,
+    isApplyingCoupon,
     increaseQuantity,
     decreaseQuantity,
     updateQuantity,
@@ -24,12 +75,23 @@ const Cart = () => {
   } = useCart();
 
   const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (!couponInput) return;
-    applyCouponCode(couponInput);
-    setCouponInput('');
+    const trimmed = couponInput.trim();
+    if (!trimmed) {
+      setCouponError('Please enter a promo code.');
+      return;
+    }
+    setCouponError('');
+    const result = await applyCouponCode(trimmed);
+    if (result?.valid) {
+      setCouponInput('');
+    } else if (result?.message) {
+      setCouponError(result.message);
+    }
   };
 
   if (cartItems.length === 0) {
@@ -55,13 +117,36 @@ const Cart = () => {
             {totals.totalItemCount} {totals.totalItemCount === 1 ? 'item' : 'items'} in your cart
           </p>
         </div>
-        <button
-          type="button"
-          onClick={clearCart}
-          className="text-xs font-semibold text-rose-600 hover:text-rose-700 transition"
-        >
-          Clear Cart
-        </button>
+        {confirmClear ? (
+          <div className="flex items-center space-x-2">
+            <span className="text-xs font-semibold text-slate-500">Clear all items?</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearCart();
+                setConfirmClear(false);
+              }}
+              className="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition cursor-pointer"
+            >
+              Confirm
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmClear(false)}
+              className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmClear(true)}
+            className="text-xs font-semibold text-rose-600 hover:text-rose-700 transition cursor-pointer"
+          >
+            Clear Cart
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -123,27 +208,11 @@ const Cart = () => {
                     >
                       -
                     </button>
-                    <input
-                      type="number"
-                      min="1"
-                      max={item.stock || 99}
-                      value={item.quantity}
-                      aria-label={`Quantity for ${item.title}`}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === '') return;
-                        const num = parseInt(val, 10);
-                        if (!Number.isNaN(num) && num >= 1) {
-                          updateQuantity(item.id, num);
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const num = parseInt(e.target.value, 10);
-                        if (Number.isNaN(num) || num < 1) {
-                          e.target.value = item.quantity;
-                        }
-                      }}
-                      className="w-12 text-center text-xs font-bold text-slate-800 bg-transparent border-x border-slate-200 focus:outline-none focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    <CartQuantityInput
+                      quantity={item.quantity}
+                      maxStock={item.stock || 99}
+                      title={item.title}
+                      onCommit={(num) => updateQuantity(item.id, num)}
                     />
                     <button
                       type="button"
@@ -213,17 +282,32 @@ const Cart = () => {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="e.g. SAVE10, FLAT50"
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-xs bg-[#F8F7FC] border border-slate-200 rounded-xl focus:bg-white focus:border-[#84CC16] uppercase font-bold text-slate-900"
-                />
-                <Button type="submit" variant="outline" size="sm" className="text-xs font-bold border-slate-300">
-                  Apply
-                </Button>
+              <form onSubmit={handleApplyCoupon} className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="e.g. SAVE10, FLAT50"
+                    aria-label="Promo code"
+                    value={couponInput}
+                    onChange={(e) => {
+                      setCouponInput(e.target.value);
+                      if (couponError) setCouponError('');
+                    }}
+                    className="flex-1 px-3.5 py-2 text-xs bg-[#F8F7FC] border border-slate-200 rounded-xl focus:bg-white focus:border-[#84CC16] uppercase font-bold text-slate-900"
+                  />
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="sm"
+                    disabled={isApplyingCoupon}
+                    className="text-xs font-bold border-slate-300 cursor-pointer"
+                  >
+                    {isApplyingCoupon ? 'Applying...' : 'Apply'}
+                  </Button>
+                </div>
+                {couponError && (
+                  <p className="text-[11px] font-bold text-rose-600">{couponError}</p>
+                )}
               </form>
             )}
             <p className="text-[11px] text-slate-400 italic">

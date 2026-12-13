@@ -14,7 +14,11 @@ import {
   selectAppliedCoupon,
 } from '../features/cart/cartSlice';
 import { addToWishlist as addToWishlistAction } from '../features/wishlist/wishlistSlice';
-import { applyCouponThunk } from '../features/coupons/couponSlice';
+import {
+  applyCouponThunk,
+  removeCoupon as removeCouponSliceAction,
+  selectCouponIsApplying,
+} from '../features/coupons/couponSlice';
 import { useToast } from './ToastContext';
 
 /**
@@ -30,6 +34,7 @@ export const CartProvider = ({ children }) => {
   const cartItems = useSelector(selectCartItems);
   const totals = useSelector(selectCartTotals);
   const appliedCoupon = useSelector(selectAppliedCoupon);
+  const isApplyingCoupon = useSelector(selectCouponIsApplying);
 
   const addToCart = (product, quantity = 1) => {
     if (!product || product.id === undefined || product.id === null) return;
@@ -38,7 +43,7 @@ export const CartProvider = ({ children }) => {
         ? product.stock
         : 99;
 
-    if (maxStock <= 0) {
+    if (product.inStock === false || maxStock <= 0) {
       showToast('Sorry, this product is currently out of stock.');
       return;
     }
@@ -133,11 +138,15 @@ export const CartProvider = ({ children }) => {
   };
 
   const applyCouponCode = async (code) => {
-    if (!code) return { valid: false, message: 'Please enter a promo code.' };
+    const trimmedCode = typeof code === 'string' ? code.trim() : '';
+    if (!trimmedCode) {
+      showToast('Please enter a promo code.');
+      return { valid: false, message: 'Please enter a promo code.' };
+    }
     
     try {
       const coupon = await dispatch(
-        applyCouponThunk({ code, subtotal: totals.subtotal })
+        applyCouponThunk({ code: trimmedCode, subtotal: totals.subtotal })
       ).unwrap();
 
       dispatch(setAppliedCoupon(coupon));
@@ -152,11 +161,14 @@ export const CartProvider = ({ children }) => {
 
   const removeCoupon = () => {
     dispatch(removeAppliedCoupon());
+    dispatch(removeCouponSliceAction());
     showToast('Coupon removed');
   };
 
   const clearCart = () => {
     dispatch(clearCartAction());
+    dispatch(removeCouponSliceAction());
+    showToast('Cart cleared');
   };
 
   return (
@@ -166,6 +178,7 @@ export const CartProvider = ({ children }) => {
         totalItemCount: totals.totalItemCount,
         totals,
         appliedCoupon,
+        isApplyingCoupon,
         addToCart,
         removeFromCart,
         increaseQuantity,
