@@ -1,4 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
+import { CUSTOMER_FACING_CATEGORIES } from '../../features/products/productFilters';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 /**
  * FilterDropdown: A sleek floating select/dropdown specifically for filtering products by category
@@ -11,30 +13,13 @@ const FilterDropdown = ({
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const categories = [
-    { label: 'All Categories', slug: '', icon: '🏷️' },
-    { label: 'Electronics', slug: 'electronics', icon: '⚡' },
-    { label: 'Fashion & Apparel', slug: 'fashion', icon: '👗' },
-    { label: 'Home & Living', slug: 'home-living', icon: '🛋️' },
-    { label: 'Beauty & Fragrance', slug: 'beauty', icon: '✨' },
-    { label: 'Sports & Active', slug: 'sports', icon: '🏃' },
-    { label: 'Books & Stationeries', slug: 'books', icon: '📚' },
-    { label: 'Deals & Offers', slug: 'deals', icon: '🔥' },
-  ];
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const closeDropdown = useCallback(() => setIsOpen(false), []);
+  useClickOutside(dropdownRef, closeDropdown);
 
   const normalizedSelected = (selectedCategory || '').toLowerCase().trim();
   const activeItem =
-    categories.find((c) => c.slug.toLowerCase() === normalizedSelected) || categories[0];
+    CUSTOMER_FACING_CATEGORIES.find((c) => c.slug.toLowerCase() === normalizedSelected) ||
+    CUSTOMER_FACING_CATEGORIES[0];
 
   return (
     <div className={`relative inline-block ${className}`} ref={dropdownRef}>
@@ -46,7 +31,7 @@ const FilterDropdown = ({
         <span className="text-slate-400 font-medium">Category:</span>
         <span className="font-extrabold text-slate-900 flex items-center space-x-1.5">
           <span>{activeItem.icon}</span>
-          <span>{activeItem.label}</span>
+          <span>{activeItem.name}</span>
         </span>
         <svg
           className={`w-3.5 h-3.5 text-slate-400 group-hover:text-[#84CC16] transition-transform duration-200 ${
@@ -65,7 +50,7 @@ const FilterDropdown = ({
           <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
             Select Category Filter
           </div>
-          {categories.map((cat) => {
+          {CUSTOMER_FACING_CATEGORIES.map((cat) => {
             const isSelected = cat.slug.toLowerCase() === normalizedSelected;
             return (
               <button
@@ -83,7 +68,7 @@ const FilterDropdown = ({
               >
                 <span className="flex items-center space-x-2">
                   <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
+                  <span>{cat.name}</span>
                 </span>
                 {isSelected && (
                   <svg className="w-4 h-4 text-[#84CC16]" fill="none" viewBox="0 0 24 24" stroke="currentColor">

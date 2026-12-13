@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { useLocation, Link, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectCurrentOrder } from '../features/orders/ordersSlice';
-import { formatCurrency } from '../utils/formatCurrency';
-import { calculateItemTotal } from '../utils/cartCalculations';
 import { useAuth } from '../context/AuthContext';
 import { gmailService } from '../services/gmailService';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/common/Button';
-import ProductImage from '../components/common/ProductImage';
+import OrderSummaryCard from '../components/orders/OrderSummaryCard';
 
 const OrderConfirmation = () => {
   const location = useLocation();
@@ -168,84 +166,12 @@ const OrderConfirmation = () => {
           </div>
         </div>
 
-        {/* Shipping & Payment Specs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-          <div className="p-4 bg-[#F8F7FC] rounded-2xl border border-slate-200/80 space-y-1">
-            <h4 className="font-bold text-slate-900 uppercase tracking-wider mb-2">Delivery Address</h4>
-            <p className="font-bold text-slate-900">{order.userName}</p>
-            <p className="text-slate-600">{order.address?.address}</p>
-            <p className="text-slate-600">
-              {order.address?.city}, {order.address?.state} - {order.address?.postalCode}
-            </p>
-            <p className="text-slate-600">Phone: {order.address?.phone}</p>
-          </div>
-
-          <div className="p-4 bg-[#F8F7FC] rounded-2xl border border-slate-200/80 space-y-3">
-            <div>
-              <h4 className="font-bold text-slate-900 uppercase tracking-wider">Delivery Method</h4>
-              <p className="text-slate-700 font-semibold mt-1">{order.deliveryMethod}</p>
-            </div>
-            <div className="border-t border-slate-200 pt-2">
-              <h4 className="font-bold text-slate-900 uppercase tracking-wider">Payment Method</h4>
-              <p className="text-slate-700 font-semibold mt-1">{order.paymentMethod}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Items Summary Table */}
-        <div className="border border-slate-200/80 rounded-2xl overflow-hidden divide-y divide-slate-100 bg-[#F8F7FC]">
-          <div className="bg-slate-100/70 px-4 py-2.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Ordered Items ({order.items?.length || 0})
-          </div>
-          {order.items?.map((item) => (
-            <div key={item.id} className="p-4 flex items-center justify-between text-xs">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 rounded border border-slate-200 bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
-                  <ProductImage
-                    src={item.thumbnail}
-                    alt={item.title}
-                    fallbackIconSize="w-5 h-5"
-                    className="max-h-full max-w-full object-contain"
-                    loading="lazy"
-                  />
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">{item.title}</p>
-                  <p className="text-slate-500">{formatCurrency(item.price)} &times; {item.quantity}</p>
-                </div>
-              </div>
-              <span className="font-bold text-slate-900">{formatCurrency(calculateItemTotal(item))}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Financial Breakdown */}
-        <div className="bg-[#F8F7FC] p-4 rounded-2xl border border-slate-200/80 space-y-2 text-xs">
-          <div className="flex justify-between text-slate-600">
-            <span>Subtotal</span>
-            <span className="font-bold text-slate-900">{formatCurrency(order.subtotal)}</span>
-          </div>
-          {order.discount > 0 && (
-            <div className="flex justify-between text-emerald-700 font-bold">
-              <span>Coupon Discount ({order.coupon})</span>
-              <span>-{formatCurrency(order.discount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-slate-600">
-            <span>Estimated Tax (18% GST)</span>
-            <span className="font-bold text-slate-900">{formatCurrency(order.tax)}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Shipping</span>
-            <span className="font-bold text-slate-900">
-              {order.shipping === 0 ? 'FREE' : formatCurrency(order.shipping)}
-            </span>
-          </div>
-          <div className="border-t border-slate-200/80 pt-2 flex justify-between font-black text-sm text-slate-900">
-            <span>Total Paid</span>
-            <span className="text-[#0A0A0A]">{formatCurrency(order.total)}</span>
-          </div>
-        </div>
+        <OrderSummaryCard
+          order={order}
+          addressHeading="Delivery Address"
+          itemsHeading="Ordered Items"
+          totalLabel="Total Payable"
+        />
 
         {/* Action Buttons */}
         <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center">

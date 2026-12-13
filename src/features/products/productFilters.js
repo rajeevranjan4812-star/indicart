@@ -31,14 +31,14 @@ export const CATEGORY_MAP = {
 
 // Strict List of 8 Customer-Facing Categories for UI Navigation & Sidebar
 export const CUSTOMER_FACING_CATEGORIES = [
-  { name: 'All Categories', slug: '' },
-  { name: 'Electronics', slug: 'electronics' },
-  { name: 'Fashion & Apparel', slug: 'fashion' },
-  { name: 'Home & Living', slug: 'home-living' },
-  { name: 'Beauty & Fragrance', slug: 'beauty' },
-  { name: 'Sports & Active', slug: 'sports' },
-  { name: 'Books & Stationeries', slug: 'books' },
-  { name: 'Deals & Offers', slug: 'deals' },
+  { name: 'All Categories', slug: '', icon: '🏷️' },
+  { name: 'Electronics', slug: 'electronics', icon: '⚡' },
+  { name: 'Fashion & Apparel', slug: 'fashion', icon: '👗' },
+  { name: 'Home & Living', slug: 'home-living', icon: '🛋️' },
+  { name: 'Beauty & Fragrance', slug: 'beauty', icon: '✨' },
+  { name: 'Sports & Active', slug: 'sports', icon: '🏃' },
+  { name: 'Books & Stationeries', slug: 'books', icon: '📚' },
+  { name: 'Deals & Offers', slug: 'deals', icon: '🔥' },
 ];
 
 // Explicit Customer-Facing Display Labels Mapping (Bug 3 Fix)

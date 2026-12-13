@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useClickOutside } from '../../hooks/useClickOutside';
 
 const CategoryDropdownMenu = ({ className = '' }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -112,17 +113,11 @@ const CategoryDropdownMenu = ({ className = '' }) => {
     }, 150);
   };
 
-  // Close on outside click
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
+  const closeDropdown = useCallback(() => setIsOpen(false), []);
+  useClickOutside(dropdownRef, closeDropdown);
 
-    document.addEventListener('mousedown', handleClickOutside);
+  useEffect(() => {
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, []);

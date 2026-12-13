@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import SearchBar from '../common/SearchBar';
 import BrandLogo from '../common/BrandLogo';
 import CategoryDropdownMenu from './CategoryDropdownMenu';
+import { useClickOutside } from '../../hooks/useClickOutside';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -14,26 +15,18 @@ const Navbar = () => {
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const userDropdownRef = useRef(null);
+  const closeUserDropdown = useCallback(() => setIsUserDropdownOpen(false), []);
+  useClickOutside(userDropdownRef, closeUserDropdown);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target)) {
-        setIsUserDropdownOpen(false);
-      }
-    };
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setIsUserDropdownOpen(false);
         setIsMobileMenuOpen(false);
         setIsSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const { currentUser, isAuthenticated, logout } = useAuth();
