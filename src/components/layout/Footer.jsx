@@ -2,6 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import BrandLogo from '../common/BrandLogo';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const Footer = () => {
   return (
     <footer className="bg-[#000000] text-neutral-400 border-t border-neutral-900 mt-auto relative overflow-hidden">
@@ -32,14 +34,14 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Company Col */}
+          {/* Shop Categories Col */}
           <div>
-            <h4 className="text-xs font-black text-white uppercase tracking-widest mb-4">Company</h4>
+            <h4 className="text-xs font-black text-white uppercase tracking-widest mb-4">Categories</h4>
             <ul className="space-y-2.5 text-xs font-medium">
-              <li><a href="#about" className="hover:text-[#84CC16] transition">About Us</a></li>
-              <li><a href="#careers" className="hover:text-[#84CC16] transition">Careers</a></li>
-              <li><a href="#press" className="hover:text-[#84CC16] transition">Press & Media</a></li>
-              <li><a href="#contact" className="hover:text-[#84CC16] transition">Contact Us</a></li>
+              <li><Link to="/products?category=electronics" className="hover:text-[#84CC16] transition">Electronics</Link></li>
+              <li><Link to="/products?category=fashion" className="hover:text-[#84CC16] transition">Fashion &amp; Apparel</Link></li>
+              <li><Link to="/products?category=home-living" className="hover:text-[#84CC16] transition">Home &amp; Living</Link></li>
+              <li><Link to="/products?category=deals" className="hover:text-[#84CC16] transition">Deals &amp; Offers</Link></li>
             </ul>
           </div>
 
@@ -47,10 +49,10 @@ const Footer = () => {
           <div>
             <h4 className="text-xs font-black text-white uppercase tracking-widest mb-4">Customer Care</h4>
             <ul className="space-y-2.5 text-xs font-medium">
-              <li><a href="#help" className="hover:text-[#84CC16] transition">Help Center</a></li>
-              <li><a href="#returns" className="hover:text-[#84CC16] transition">Returns & Exchanges</a></li>
-              <li><a href="#shipping" className="hover:text-[#84CC16] transition">Shipping Info</a></li>
-              <li><a href="#track" className="hover:text-[#84CC16] transition">Track Order</a></li>
+              <li><Link to="/orders" className="hover:text-[#84CC16] transition">Track Order</Link></li>
+              <li><Link to="/profile" className="hover:text-[#84CC16] transition">My Account</Link></li>
+              <li><Link to="/cart" className="hover:text-[#84CC16] transition">Shipping &amp; Cart</Link></li>
+              <li><Link to="/products" className="hover:text-[#84CC16] transition">Browse Catalog</Link></li>
             </ul>
           </div>
 
@@ -68,11 +70,17 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-500 font-medium">
-          <p>&copy; 2026 Indicart. All rights reserved.</p>
-          <div className="flex space-x-6 mt-4 sm:mt-0">
-            <a href="#privacy" className="hover:text-neutral-400">Privacy Policy</a>
-            <a href="#terms" className="hover:text-neutral-400">Terms of Service</a>
-            <a href="#cookies" className="hover:text-neutral-400">Cookie Settings</a>
+          <p>&copy; {CURRENT_YEAR} Indicart. All rights reserved.</p>
+          <div className="flex items-center space-x-6 mt-4 sm:mt-0">
+            <span className="text-neutral-400">Free Delivery ₹499+</span>
+            <span className="text-neutral-400">30-Day Easy Returns</span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="hover:text-[#84CC16] transition cursor-pointer"
+            >
+              Back to Top &uarr;
+            </button>
           </div>
         </div>
       </div>

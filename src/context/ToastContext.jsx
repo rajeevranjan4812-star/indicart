@@ -18,8 +18,8 @@ export const ToastProvider = ({ children }) => {
       {children}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 transition-all duration-300">
-          <div className="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-3 text-xs sm:text-sm font-medium">
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+          <div className="bg-[#0A0A0A] text-white px-4 py-3 rounded-xl shadow-2xl border border-neutral-800 flex items-center space-x-3 text-xs sm:text-sm font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#84CC16] animate-pulse" />
             <span>{toast.message}</span>
             <button
               type="button"

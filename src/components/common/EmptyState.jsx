@@ -8,8 +8,8 @@ const EmptyState = ({
   onAction,
 }) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-xl mx-auto my-8 space-y-4">
-      <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-3xl font-bold">
+    <div className="bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto my-8 space-y-4 shadow-xs">
+      <div className="w-16 h-16 rounded-2xl bg-[#84CC16]/15 text-[#65A30D] border border-[#84CC16]/30 flex items-center justify-center mx-auto text-3xl font-bold">
         🔍
       </div>
       <div>

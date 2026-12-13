@@ -15,11 +15,11 @@ const Button = ({
 
   const variants = {
     primary:
-      'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm hover:shadow focus:ring-indigo-500 active:bg-indigo-800',
+      'bg-[#84CC16] hover:bg-[#65A30D] text-[#0A0A0A] font-bold shadow-sm hover:shadow focus:ring-[#84CC16] active:bg-[#65A30D]',
     secondary:
-      'bg-violet-600 hover:bg-violet-700 text-white shadow-sm hover:shadow focus:ring-violet-500 active:bg-violet-800',
+      'bg-[#0A0A0A] hover:bg-neutral-800 text-white shadow-sm hover:shadow focus:ring-neutral-600 active:bg-black',
     outline:
-      'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 focus:ring-indigo-500 active:bg-slate-100',
+      'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 focus:ring-[#84CC16] active:bg-slate-100',
     danger:
       'bg-rose-600 hover:bg-rose-700 text-white shadow-sm focus:ring-rose-500 active:bg-rose-800',
     ghost:

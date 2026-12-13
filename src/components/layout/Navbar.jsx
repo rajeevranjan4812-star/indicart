@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import SearchBar from '../common/SearchBar';
 import BrandLogo from '../common/BrandLogo';
@@ -13,6 +13,28 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const userDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target)) {
+        setIsUserDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsUserDropdownOpen(false);
+        setIsMobileMenuOpen(false);
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const { currentUser, isAuthenticated, logout } = useAuth();
   const { totalItemCount } = useCart();
@@ -150,12 +172,15 @@ const Navbar = () => {
             </Link>
 
             {/* User Account Controls */}
-            <div className="relative shrink-0">
+            <div className="relative shrink-0" ref={userDropdownRef}>
               {isAuthenticated ? (
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
+                    aria-expanded={isUserDropdownOpen}
+                    aria-haspopup="true"
+                    aria-label="Open user account menu"
+                    onClick={() => setIsUserDropdownOpen((prev) => !prev)}
                     className="flex items-center space-x-1 text-white hover:text-[#84CC16] hover:bg-neutral-900 rounded-xl transition cursor-pointer p-2"
                   >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -164,11 +189,18 @@ const Navbar = () => {
                   </button>
 
                   {isUserDropdownOpen && (
-                    <div className="absolute right-0 mt-3 w-48 bg-[#121212] text-white rounded-xl shadow-2xl border border-neutral-800 py-2 z-50">
+                    <div className="absolute right-0 mt-3 w-52 bg-[#121212] text-white rounded-xl shadow-2xl border border-neutral-800 py-2 z-50">
                       <div className="px-4 py-2 border-b border-neutral-800">
                         <p className="text-xs font-bold truncate text-white">{currentUser?.name}</p>
                         <p className="text-[10px] text-neutral-400 truncate">{currentUser?.email}</p>
                       </div>
+                      <Link
+                        to="/profile"
+                        onClick={() => setIsUserDropdownOpen(false)}
+                        className="block px-4 py-2 text-xs font-semibold hover:bg-neutral-800 text-neutral-200"
+                      >
+                        My Profile
+                      </Link>
                       <Link
                         to="/orders"
                         onClick={() => setIsUserDropdownOpen(false)}
@@ -176,10 +208,17 @@ const Navbar = () => {
                       >
                         My Orders
                       </Link>
+                      <Link
+                        to="/wishlist"
+                        onClick={() => setIsUserDropdownOpen(false)}
+                        className="block px-4 py-2 text-xs font-semibold hover:bg-neutral-800 text-neutral-200"
+                      >
+                        My Wishlist
+                      </Link>
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className="w-full text-left px-4 py-2 text-xs font-bold text-rose-500 hover:bg-rose-950/40 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-bold text-rose-500 hover:bg-rose-950/40 cursor-pointer border-t border-neutral-800 mt-1"
                       >
                         Logout
                       </button>
