@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateCartTotals,
   calculateItemTotal,
+  getFreeShippingRemaining,
   FREE_SHIPPING_THRESHOLD,
   STANDARD_SHIPPING_FEE,
   GST_RATE,
@@ -159,6 +160,20 @@ describe('cartCalculations Edge Cases', () => {
     it('formatPriceShort rounds properly with Indian numbering', () => {
       assert.equal(formatPriceShort(1500.8), '₹1,501');
       assert.equal(formatPriceShort(null), '₹0');
+    });
+  });
+
+  describe('getFreeShippingRemaining & precision rounding', () => {
+    it('calculates remaining amount for free shipping accurately', () => {
+      assert.equal(getFreeShippingRemaining(0), 0);
+      assert.equal(getFreeShippingRemaining(300), 199);
+      assert.equal(getFreeShippingRemaining(499), 0);
+      assert.equal(getFreeShippingRemaining(1200), 0);
+    });
+
+    it('avoids floating-point drift on decimal item prices', () => {
+      const result = calculateCartTotals([{ id: 1, price: 19.99, quantity: 3 }]);
+      assert.equal(result.subtotal, 59.97);
     });
   });
 });
