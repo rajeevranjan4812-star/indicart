@@ -243,7 +243,7 @@ const Navbar = () => {
         {/* Mobile Expanded Search Bar */}
         {isSearchOpen && (
           <div className="md:hidden pb-3">
-            <SearchBar />
+            <SearchBar onSearchSubmit={() => setIsSearchOpen(false)} />
           </div>
         )}
       </div>

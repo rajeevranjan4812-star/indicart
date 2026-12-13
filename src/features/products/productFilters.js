@@ -61,12 +61,18 @@ export const getCategoryDisplayLabel = (slug) => {
 // Common search keyword aliases for enhanced search UX
 const SEARCH_KEYWORD_ALIASES = {
   perfume: ['perfume', 'fragrance', 'fragrances', 'scent', 'eau de parfum', 'cologne', 'aroma', 'essence'],
-  phone: ['phone', 'smartphone', 'smartphones', 'mobile', 'cellular', 'iphone'],
-  laptop: ['laptop', 'laptops', 'computer', 'notebook', 'macbook'],
-  shirt: ['shirt', 'shirts', 'top', 'tops', 'dress', 'clothing'],
-  shoe: ['shoe', 'shoes', 'sneaker', 'footwear'],
-  watch: ['watch', 'watches', 'smartwatch'],
-  beauty: ['beauty', 'skincare', 'skin care', 'makeup', 'cosmetic', 'lipstick', 'mascara', 'essence', 'serum', 'eyeshadow', 'powder', 'nail polish'],
+  phone: ['phone', 'smartphone', 'smartphones', 'mobile', 'cellular', 'iphone', 'galaxy'],
+  laptop: ['laptop', 'laptops', 'computer', 'notebook', 'macbook', 'zenbook', 'matebook'],
+  shirt: ['shirt', 'shirts', 'top', 'tops', 'dress', 'dresses', 'clothing', 'apparel'],
+  shoe: ['shoe', 'shoes', 'sneaker', 'sneakers', 'footwear'],
+  watch: ['watch', 'watches', 'smartwatch', 'timepiece'],
+  beauty: ['beauty', 'skincare', 'skin care', 'makeup', 'cosmetic', 'cosmetics', 'lipstick', 'mascara', 'essence', 'serum', 'eyeshadow', 'powder', 'nail polish'],
+  audio: ['audio', 'headphone', 'headphones', 'earphone', 'earphones', 'earbuds', 'speaker', 'speakers', 'airpods'],
+  bag: ['bag', 'bags', 'handbag', 'handbags', 'purse', 'backpack', 'tote'],
+  furniture: ['furniture', 'sofa', 'couch', 'bed', 'chair', 'table', 'nightstand', 'cabinet', 'decor'],
+  sunglasses: ['sunglasses', 'eyewear', 'glasses', 'shades'],
+  electronics: ['electronics', 'gadget', 'gadgets', 'tablet', 'tablets', 'ipad', 'tech'],
+  sports: ['sports', 'fitness', 'gym', 'basketball', 'football', 'tennis', 'golf', 'baseball'],
 };
 
 export const VALID_SORT_VALUES = new Set([
@@ -153,9 +159,12 @@ export const applyFilterPipeline = (products = [], params = {}) => {
     const normalizedQuery = rawSearch.toLowerCase().replace(/\s+/g, ' ');
     const tokens = normalizedQuery.split(' ').filter(Boolean);
 
-    // Helper to test if a token or any of its semantic aliases appears in the text
+    // Helper to test if a token, singular form, or any of its semantic aliases appears in the text
     const tokenMatches = (token, text) => {
       if (text.includes(token)) return true;
+      if (token.length >= 4 && token.endsWith('s') && text.includes(token.slice(0, -1))) {
+        return true;
+      }
       for (const group of Object.values(SEARCH_KEYWORD_ALIASES)) {
         if (group.includes(token)) {
           if (group.some((alias) => text.includes(alias))) {

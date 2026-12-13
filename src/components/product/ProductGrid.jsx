@@ -1,8 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import ProductCard from './ProductCard';
 import ProductSkeleton from '../common/ProductSkeleton';
 import ErrorMessage from '../common/ErrorMessage';
 import EmptyState from '../common/EmptyState';
+
+const SUGGESTED_SEARCHES = ['Smartphones', 'Laptops', 'Perfumes', 'Watches', 'Furniture', 'Beauty'];
 
 const ProductGrid = ({
   products = [],
@@ -30,16 +33,37 @@ const ProductGrid = ({
 
   if (products.length === 0) {
     return (
-      <EmptyState
-        title={searchQuery ? `No products found for "${searchQuery}"` : 'No products match your filters'}
-        message={
-          searchQuery
-            ? 'We couldn\'t find any items matching your search term. Check the spelling or try searching for a different item.'
-            : 'Try clearing some of your active filters to see more products.'
-        }
-        actionText={searchQuery ? 'Clear Search' : 'Clear All Filters'}
-        onAction={searchQuery && onClearSearch ? onClearSearch : onClearFilters}
-      />
+      <div className="space-y-4">
+        <EmptyState
+          title={searchQuery ? `No products found for "${searchQuery}"` : 'No products match your filters'}
+          message={
+            searchQuery
+              ? 'We couldn\'t find any items matching your search term. Check the spelling or try one of the popular searches below.'
+              : 'Try clearing some of your active filters to see more products.'
+          }
+          actionText={searchQuery ? 'Clear Search' : 'Clear All Filters'}
+          onAction={searchQuery && onClearSearch ? onClearSearch : onClearFilters}
+        />
+
+        {searchQuery && (
+          <div className="max-w-xl mx-auto text-center space-y-2 pb-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Popular Searches
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {SUGGESTED_SEARCHES.map((term) => (
+                <Link
+                  key={term}
+                  to={`/products?search=${encodeURIComponent(term)}`}
+                  className="px-3.5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#84CC16] hover:bg-lime-50 text-xs font-bold text-slate-700 hover:text-[#0A0A0A] transition shadow-xs"
+                >
+                  {term}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 

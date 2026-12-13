@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 
-const SearchBar = ({ className = '', placeholder = 'Search products...' }) => {
+const SearchBar = ({ className = '', placeholder = 'Search products...', onSearchSubmit }) => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const initialQuery = (searchParams.get('search') || searchParams.get('q') || '').trim();
@@ -15,28 +15,47 @@ const SearchBar = ({ className = '', placeholder = 'Search products...' }) => {
     setSearchTerm(initialQuery);
   }
 
+  const navigateWithQuery = (trimmed) => {
+    const nextParams = new URLSearchParams(location.pathname === '/products' ? searchParams : '');
+    nextParams.delete('q');
+    nextParams.delete('page');
+
+    if (trimmed) {
+      nextParams.set('search', trimmed);
+    } else {
+      nextParams.delete('search');
+    }
+
+    const queryString = nextParams.toString();
+    navigate(queryString ? `/products?${queryString}` : '/products');
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmed = searchTerm.trim();
 
     // Prevent redundant request/navigation if query has not changed
     if (location.pathname === '/products' && trimmed.toLowerCase() === initialQuery.toLowerCase()) {
+      if (onSearchSubmit) onSearchSubmit(trimmed);
       return;
     }
 
-    if (trimmed) {
-      navigate(`/products?search=${encodeURIComponent(trimmed)}`);
-    } else {
-      // Empty query submission cleanly clears the search parameter
-      navigate('/products');
-    }
+    navigateWithQuery(trimmed);
+    if (onSearchSubmit) onSearchSubmit(trimmed);
   };
 
   const handleClear = () => {
     setSearchTerm('');
-    // If active search query exists in the URL, clear it
+    // If active search query exists in the URL, clear only search while keeping active filters
     if (location.pathname === '/products' && initialQuery) {
-      navigate('/products');
+      navigateWithQuery('');
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape' && searchTerm) {
+      e.preventDefault();
+      handleClear();
     }
   };
 
@@ -58,6 +77,7 @@ const SearchBar = ({ className = '', placeholder = 'Search products...' }) => {
           name="search"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder={placeholder}
           aria-label="Search catalog products"
           autoComplete="off"

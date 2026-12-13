@@ -175,11 +175,46 @@ const ProductFilters = ({
       {/* 3. Price Range Filter Section */}
       <div className="space-y-3 pt-4 border-t border-slate-100">
         <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Price Range (₹)</h4>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: 'Under ₹1k', min: null, max: 1000 },
+            { label: '₹1k – ₹5k', min: 1000, max: 5000 },
+            { label: '₹5k – ₹25k', min: 5000, max: 25000 },
+            { label: '₹25k+', min: 25000, max: null },
+          ].map((preset) => {
+            const isPresetActive =
+              (filterParams.minPrice ?? null) === preset.min &&
+              (filterParams.maxPrice ?? null) === preset.max;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  onFilterChange({
+                    ...filterParams,
+                    minPrice: isPresetActive ? null : preset.min,
+                    maxPrice: isPresetActive ? null : preset.max,
+                    page: 1,
+                  });
+                  if (isMobile && onCloseMobile) onCloseMobile();
+                }}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  isPresetActive
+                    ? 'bg-[#84CC16] text-[#0A0A0A] border-[#84CC16]'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#84CC16] hover:text-slate-900'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
         <form onSubmit={handlePriceApply} className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
               min="0"
+              aria-label="Minimum price in rupees"
               placeholder="Min (₹)"
               value={minPriceInput}
               onChange={(e) => setMinPriceInput(e.target.value)}
@@ -188,13 +223,14 @@ const ProductFilters = ({
             <input
               type="number"
               min="0"
+              aria-label="Maximum price in rupees"
               placeholder="Max (₹)"
               value={maxPriceInput}
               onChange={(e) => setMaxPriceInput(e.target.value)}
               className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-1 focus:ring-[#84CC16]/20"
             />
           </div>
-          <button type="submit" className="w-full btn-lime-gradient text-xs py-2 rounded-full font-black uppercase tracking-wider shadow-xs text-[#0A0A0A]">
+          <button type="submit" className="w-full btn-lime-gradient text-xs py-2 rounded-full font-black uppercase tracking-wider shadow-xs text-[#0A0A0A] cursor-pointer">
             Apply Price Range
           </button>
         </form>
