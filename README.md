@@ -66,15 +66,16 @@ Indicart provides an intuitive shopping platform designed with Indian e-commerce
 
 ### 5. Multi-Step Checkout Wizard
 - Four-stage progressive checkout flow (`pages/Checkout.jsx`):
-  1. **Shipping Address**: Validated with `react-hook-form` and a `yup` schema (full name, 10–15 digit phone number, street, city, state, 6-digit PIN code).
-  2. **Delivery Method**: Selectable delivery options (Standard Free/Flat, Express Delivery).
-  3. **Payment Method**: Cash on Delivery, UPI, Credit/Debit Card options.
+  1. **Shipping Address**: Validated with `react-hook-form`, `yup`, and `utils/validation.js` (full name, 10-digit Indian mobile number, street, city, state, 6-digit Indian PIN code).
+  2. **Delivery Method**: Selectable delivery options (Standard Free/Flat ₹50, Express Air Delivery ₹120).
+  3. **Payment Method**: Cash on Delivery, UPI ID format validation, and Credit/Debit Card input validation (Luhn check, future `MM/YY` expiry, CVV; only masked last-4 digits are recorded).
   4. **Review & Place Order**: Order breakdown summary and confirmation.
 - Automatically clears cart and redirects to Order Confirmation upon placement.
 
-### 6. Authentication & User Management
+### 6. Authentication & Profile Management
 - **Google Sign-In**: Firebase Authentication with popup provider requesting scopes for Google Workspace / Gmail access.
-- **Email/Password Authentication**: Handled via Redux thunks (`loginUserThunk`, `registerUserThunk`) with a fallback demo user (`DEMO_USER`) for rapid local testing.
+- **Email/Password Authentication**: Validated via `utils/validation.js` and Redux thunks (`loginUserThunk`, `registerUserThunk`) with credential verification and sanitized session state.
+- **User Profile (`/profile`)**: Displays account details, order/wishlist/cart activity metrics, and inline display name editing (`updateUserProfile`).
 - **Protected Routes**: `ProtectedRoute.jsx` component guarding `/checkout`, `/orders`, `/orders/:id`, `/order-confirmation`, and `/profile`.
 
 ### 7. Order History & Cloud Storage
@@ -112,7 +113,7 @@ Indicart provides an intuitive shopping platform designed with Indian e-commerce
 ## Architecture & Directory Structure
 
 ```
-indicart-main/
+indicart/
 ├── .env.example                 # Example environment variables template
 ├── .gitignore                   # Git ignore patterns
 ├── .oxlintrc.json               # Oxlint linter configuration
@@ -121,8 +122,8 @@ indicart-main/
 ├── firestore.rules              # Firestore security rules
 ├── index.html                   # HTML entry point
 ├── package.json                 # Project dependencies and npm scripts
-├── vite.config.js               # Vite bundler configuration
-├── public/                      # Static assets (favicons, logos, SVGs)
+├── vite.config.js               # Vite bundler & manual vendor chunk splitting
+├── public/                      # Static assets (favicon)
 └── src/
     ├── main.jsx                 # Application bootstrapping
     ├── App.jsx                  # Root component with Providers
@@ -131,27 +132,27 @@ indicart-main/
     ├── app/                     # Redux store setup
     │   ├── store.js             # Redux store & persist configuration
     │   └── rootReducer.js       # Root reducer combining all feature slices
-    ├── assets/                  # Images and static media
     ├── components/
-    │   ├── common/              # Button, Badge, SearchBar, ProtectedRoute, Skeletons
+    │   ├── common/              # Button, Badge, SearchBar, GoogleSignInButton, ProtectedRoute, Skeletons
     │   ├── home/                # HeroSection, PromoBanner, CategoryCard, FeatureCard
     │   ├── layout/              # Navbar, Footer, CategoryDropdownMenu
+    │   ├── orders/              # OrderSummaryCard
     │   └── product/             # ProductCard, ProductGrid, ProductFilters, ActiveFilters, ProductSort
-    ├── constants/               # App-wide constants
     ├── context/                 # React Context providers (AuthContext, CartContext, WishlistContext, ToastContext)
     ├── data/                    # Local sample data and fallback items
-    ├── features/                # Redux feature slices and thunks
-    │   ├── auth/                # authSlice (login/register thunks, selectors)
-    │   ├── cart/                # cartSlice (items, quantity, coupon dispatch)
+    ├── features/                # Redux feature slices, thunks & unit tests
+    │   ├── auth/                # authSlice (login/register thunks, profile update, tests)
+    │   ├── cart/                # cartSlice (items, quantity, coupon sync, tests)
     │   ├── coupons/             # couponSlice (applyCouponThunk, validation)
     │   ├── orders/              # ordersSlice (placeOrderThunk, Firestore sync)
-    │   ├── products/            # productsApi (RTK Query), productsSlice, normalizer, filters
-    │   └── wishlist/            # wishlistSlice (add, remove, toggle)
+    │   ├── products/            # productsApi (RTK Query), productsSlice, normalizer, filters, tests
+    │   └── wishlist/            # wishlistSlice (add, remove, toggle, tests)
+    ├── hooks/                   # Custom React hooks (useClickOutside)
     ├── layouts/                 # MainLayout with header, main content, and footer
-    ├── pages/                   # Route views (Home, Products, ProductDetails, Cart, Wishlist, Checkout, Orders, OrderDetails, OrderConfirmation, Login, Register, Profile)
-    ├── routes/                  # AppRoutes router definitions
+    ├── pages/                   # Route views (lazy-loaded secondary routes)
+    ├── routes/                  # AppRoutes router definitions with React.lazy + Suspense
     ├── services/                # External services (api.js, firebase.js, firestoreOrderService.js, gmailService.js, productService.js)
-    └── utils/                   # Calculations (cartCalculations.js, coupons.js, formatCurrency.js, localStorage.js)
+    └── utils/                   # Calculations, validation, coupons, currency & storage helpers (+ unit tests)
 ```
 
 ---
@@ -238,7 +239,8 @@ The following scripts are defined in `package.json`:
 | Command | Action |
 | :--- | :--- |
 | `npm run dev` | Launches the Vite local dev server on `http://0.0.0.0:3000` with Hot Module Replacement (HMR). |
-| `npm run build` | Compiles and bundles production-ready assets into the `dist/` directory using Vite. |
+| `npm run build` | Compiles and bundles production-ready code-split assets into `dist/` using Vite. |
+| `npm test` | Runs Node.js unit test suites (`node --test src/**/*.test.js`). |
 | `npm run lint` | Runs the high-performance Oxlint linter (`oxlint`) across the codebase. |
 | `npm run preview` | Starts a local web server to preview the production build from `dist/`. |
 
@@ -255,9 +257,10 @@ The following scripts are defined in `package.json`:
    http://localhost:3000
    ```
 3. **Explore Features Locally**:
-   - Browse the catalog on `/products` with multi-brand, category, and price filters.
+   - Browse the catalog on `/products` with multi-brand, category, price presets, and pagination.
    - Add items to the cart and apply discount coupons (`SAVE10`, `FLAT50`, or `WELCOME`).
-   - Sign in using the default demo account (`rajeev@example.com` / `demo`) or via Google Sign-In.
+   - Sign in using the default demo account (`rajeev@example.com` / `password123` or `demo`) or via Google Sign-In.
+   - Manage your display name and activity summary on `/profile`.
    - Complete checkout through the multi-step address, delivery, and payment wizard.
    - View your placed order in `/orders` and `/orders/:id`.
 
@@ -265,9 +268,12 @@ The following scripts are defined in `package.json`:
 
 ## Testing & Quality Checks
 
-Run the linter and production build before submitting commits:
+Run the unit tests, linter, and production build before submitting commits:
 
 ```bash
+# Run unit test suites
+npm test
+
 # Run Oxlint
 npm run lint
 
