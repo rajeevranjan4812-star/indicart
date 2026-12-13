@@ -319,7 +319,10 @@ const Products = () => {
 
           {/* Pagination Controls */}
           {!isLoading && !isFetching && !isError && !isBooksCategory && totalPages > 1 && (
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between mt-8">
+            <nav
+              aria-label="Catalog pagination"
+              className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 mt-8"
+            >
               <Button
                 variant="outline"
                 size="sm"
@@ -329,12 +332,42 @@ const Products = () => {
                 &larr; Previous
               </Button>
 
-              <div className="flex items-center space-x-1 sm:space-x-2 text-xs font-semibold text-slate-700">
-                <span>Page</span>
-                <span className="px-2.5 py-1 bg-lime-50 text-[#65A30D] font-bold rounded-md border border-lime-200">
-                  {currentPage}
-                </span>
-                <span>of {totalPages}</span>
+              <div className="flex items-center space-x-1 text-xs font-semibold text-slate-700">
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                  .filter(
+                    (p) =>
+                      p === 1 ||
+                      p === totalPages ||
+                      Math.abs(p - currentPage) <= 1
+                  )
+                  .reduce((acc, p, idx, arr) => {
+                    if (idx > 0 && p - arr[idx - 1] > 1) {
+                      acc.push(`ellipsis-${p}`);
+                    }
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((item) =>
+                    typeof item === 'string' ? (
+                      <span key={item} className="px-1.5 text-slate-400 select-none">
+                        &hellip;
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => handlePageChange(item)}
+                        aria-current={item === currentPage ? 'page' : undefined}
+                        className={`min-w-[32px] h-8 px-2.5 rounded-lg font-bold transition cursor-pointer ${
+                          item === currentPage
+                            ? 'bg-[#84CC16] text-[#0A0A0A] shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
               </div>
 
               <Button
@@ -345,7 +378,7 @@ const Products = () => {
               >
                 Next &rarr;
               </Button>
-            </div>
+            </nav>
           )}
         </main>
       </div>

@@ -1,27 +1,35 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import ProductImage from '../common/ProductImage';
 
-const ProductCard = ({ product }) => {
-  const { addToCart } = useCart();
+const ProductCard = memo(({ product }) => {
+  const { addToCart, cartItems } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   if (!product) return null;
 
   const isWishlisted = isInWishlist(product.id);
+  const cartEntry = cartItems.find((item) => String(item.id) === String(product.id));
+  const qtyInCart = cartEntry?.quantity || 0;
 
-  const price = typeof product.price === 'number' ? product.price : 0;
+  const price = typeof product.price === 'number' && Number.isFinite(product.price) ? product.price : 0;
   const discountPercentage = product.discountPercentage || 0;
-  
-  // Use normalized originalPrice if present, or compute
-  const originalPriceVal = product.originalPrice || (discountPercentage > 0
-    ? price / (1 - discountPercentage / 100)
-    : null);
 
-  const inStock = product.stock === undefined ? true : product.stock > 0;
+  // Use normalized originalPrice if present, or compute when discount is active
+  const computedOriginal =
+    product.originalPrice ||
+    (discountPercentage > 0 && discountPercentage < 100
+      ? price / (1 - discountPercentage / 100)
+      : null);
+  const originalPriceVal = computedOriginal && computedOriginal > price ? computedOriginal : null;
+
+  const stock = typeof product.stock === 'number' ? product.stock : undefined;
+  const inStock = stock === undefined ? true : stock > 0;
+  const isLowStock = stock !== undefined && stock > 0 && stock <= 5;
+  const isAtCartMax = stock !== undefined && qtyInCart >= stock;
 
   return (
     <div className="group glass-panel rounded-3xl border border-slate-200/80 hover:border-[#84CC16]/40 shadow-xs card-hover-lift flex flex-col h-full overflow-hidden relative">
@@ -43,6 +51,11 @@ const ProductCard = ({ product }) => {
           {discountPercentage > 0 && (
             <span className="px-2.5 py-1 bg-[#84CC16] text-[#0A0A0A] font-black text-[10px] rounded-full shadow-xs uppercase tracking-wider">
               {Math.round(discountPercentage)}% OFF
+            </span>
+          )}
+          {qtyInCart > 0 && (
+            <span className="px-2.5 py-0.5 bg-[#0A0A0A] text-[#84CC16] font-extrabold text-[10px] rounded-full shadow-xs tracking-wide">
+              {qtyInCart} in cart
             </span>
           )}
         </div>
@@ -73,8 +86,12 @@ const ProductCard = ({ product }) => {
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-center justify-between text-[11px] text-slate-500">
             <span className="font-black text-[#65A30D] uppercase tracking-wider truncate">{product.brand || product.category || 'Indicart'}</span>
-            <span className={`font-semibold shrink-0 ml-1 ${inStock ? 'text-emerald-600' : 'text-rose-500'}`}>
-              {inStock ? 'In Stock' : 'Out of Stock'}
+            <span
+              className={`font-semibold shrink-0 ml-1 ${
+                !inStock ? 'text-rose-500' : isLowStock ? 'text-amber-600' : 'text-emerald-600'
+              }`}
+            >
+              {!inStock ? 'Out of Stock' : isLowStock ? `Only ${stock} left` : 'In Stock'}
             </span>
           </div>
 
@@ -112,10 +129,10 @@ const ProductCard = ({ product }) => {
             )}
           </div>
 
-          {/* RIGHT: Compact Add to Cart Button (Static document flow, zero overlap) */}
+          {/* RIGHT: Compact Add to Cart Button */}
           <button
             type="button"
-            disabled={!inStock}
+            disabled={!inStock || isAtCartMax}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -123,12 +140,14 @@ const ProductCard = ({ product }) => {
             }}
             className="add-to-cart-button shrink-0 px-3.5 py-1.5 btn-lime-gradient text-[11px] font-black rounded-full shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-center uppercase hover:scale-105 active:scale-95 transition-all ml-auto"
           >
-            Add to Cart
+            {!inStock ? 'Unavailable' : isAtCartMax ? 'Max in Cart' : qtyInCart > 0 ? 'Add More' : 'Add to Cart'}
           </button>
         </div>
       </div>
     </div>
   );
-};
+});
+
+ProductCard.displayName = 'ProductCard';
 
 export default ProductCard;
