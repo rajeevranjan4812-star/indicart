@@ -1,54 +1,71 @@
 import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
+import { validateLoginInput, validateRegistrationInput } from '../../utils/validation.js';
 
 /**
  * ARCHITECTURE EXPLANATION (Requirement 1 & 9):
  * - Manages auth state using `createAsyncThunk` for login, register, and logout operations.
- * - Stores current user in Redux state with persistence via redux-persist.
+ * - Stores sanitized current user (never storing password on currentUser) with redux-persist.
  */
 
 const DEMO_USER = {
   id: 'user-demo-1',
   name: 'Rajeev Ranjan',
   email: 'rajeev@example.com',
-  createdAt: new Date().toISOString(),
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const DEMO_ALLOWED_PASSWORDS = new Set(['password123', 'demo']);
+
+const toSafeUser = (user) => {
+  if (!user) return null;
+  const { password: _omitted, ...safeUser } = user;
+  return safeUser;
 };
 
 export const loginUserThunk = createAsyncThunk(
   'auth/loginUser',
   async ({ email, password }, { getState, rejectWithValue }) => {
+    const validation = validateLoginInput({ email, password });
+    if (!validation.valid) {
+      return rejectWithValue(validation.message || 'Please enter valid login credentials.');
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 300));
     const cleanEmail = email.toLowerCase().trim();
 
-    // Check against registered users in state or fallback demo credentials
     const { auth } = getState();
-    const registeredUsers = auth.registeredUsers || [];
-    
-    let found = registeredUsers.find(
-      (u) => u.email.toLowerCase() === cleanEmail && u.password === password
+    const registeredUsers = auth?.registeredUsers || [];
+
+    const matchedRegistered = registeredUsers.find(
+      (u) => u && u.email?.toLowerCase() === cleanEmail && u.password && u.password === password
     );
 
-    if (!found) {
-      // Allow demo sign-in for quick testing if no custom registered user
-      if (cleanEmail === 'rajeev@example.com' || cleanEmail.includes('demo') || registeredUsers.length === 0) {
-        found = { ...DEMO_USER, email: cleanEmail, name: email.split('@')[0] || 'Indicart User' };
-      } else {
-        return rejectWithValue('Invalid email or password. Please check your credentials.');
-      }
+    if (matchedRegistered) {
+      return toSafeUser(matchedRegistered);
     }
 
-    return found;
+    if (cleanEmail === DEMO_USER.email && DEMO_ALLOWED_PASSWORDS.has(password)) {
+      return toSafeUser(DEMO_USER);
+    }
+
+    return rejectWithValue('Invalid email or password. Please check your credentials.');
   }
 );
 
 export const registerUserThunk = createAsyncThunk(
   'auth/registerUser',
   async ({ name, email, password }, { getState, rejectWithValue }) => {
+    const validation = validateRegistrationInput({ name, email, password });
+    if (!validation.valid) {
+      return rejectWithValue(validation.message || 'Please complete all required fields.');
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 300));
     const cleanEmail = email.toLowerCase().trim();
 
     const { auth } = getState();
-    const registeredUsers = auth.registeredUsers || [];
-    const existing = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+    const registeredUsers = auth?.registeredUsers || [];
+    const existing = registeredUsers.find((u) => u && u.email?.toLowerCase() === cleanEmail);
 
     if (existing) {
       return rejectWithValue('An account with this email address already exists.');
@@ -75,7 +92,7 @@ export const logoutUserThunk = createAsyncThunk(
 );
 
 const initialState = {
-  currentUser: DEMO_USER, // Default logged-in user for seamless demo experience
+  currentUser: toSafeUser(DEMO_USER), // Default logged-in user for seamless demo experience
   registeredUsers: [DEMO_USER],
   loading: false,
   error: null,
@@ -89,12 +106,23 @@ const authSlice = createSlice({
       state.error = null;
     },
     setCurrentUserDirect: (state, action) => {
-      state.currentUser = action.payload;
+      state.currentUser = toSafeUser(action.payload);
     },
     setUser: (state, action) => {
-      state.currentUser = action.payload;
+      state.currentUser = toSafeUser(action.payload);
       state.loading = false;
       state.error = null;
+    },
+    updateUserProfile: (state, action) => {
+      if (!state.currentUser) return;
+      const { name } = action.payload || {};
+      const trimmedName = typeof name === 'string' ? name.trim() : '';
+      if (trimmedName.length >= 2) {
+        state.currentUser = {
+          ...state.currentUser,
+          name: trimmedName,
+        };
+      }
     },
     clearUser: (state) => {
       state.currentUser = null;
@@ -111,7 +139,7 @@ const authSlice = createSlice({
       })
       .addCase(loginUserThunk.fulfilled, (state, action) => {
         state.loading = false;
-        state.currentUser = action.payload;
+        state.currentUser = toSafeUser(action.payload);
         state.error = null;
       })
       .addCase(loginUserThunk.rejected, (state, action) => {
@@ -126,7 +154,7 @@ const authSlice = createSlice({
       })
       .addCase(registerUserThunk.fulfilled, (state, action) => {
         state.loading = false;
-        state.currentUser = action.payload;
+        state.currentUser = toSafeUser(action.payload);
         state.registeredUsers.push(action.payload);
         state.error = null;
       })
@@ -144,7 +172,13 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearAuthError, setCurrentUserDirect, setUser, clearUser } = authSlice.actions;
+export const {
+  clearAuthError,
+  setCurrentUserDirect,
+  setUser,
+  updateUserProfile,
+  clearUser,
+} = authSlice.actions;
 
 export const selectAuthState = (state) => state.auth;
 export const selectCurrentUser = createSelector(

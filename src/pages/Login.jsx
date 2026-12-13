@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { validateLoginInput } from '../utils/validation';
 
 const Login = () => {
   const { login, loginWithGoogle } = useAuth();
@@ -16,27 +17,33 @@ const Login = () => {
     password: 'password123',
   });
 
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+    setFieldErrors((prev) => ({ ...prev, [name]: '' }));
     setError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.email || !formData.password) {
-      setError('Please fill in all fields.');
+    const validation = validateLoginInput(formData);
+    if (!validation.valid) {
+      setFieldErrors(validation.errors);
+      setError(validation.message);
       return;
     }
 
     setLoading(true);
-    const result = await login(formData.email, formData.password);
+    const result = await login(formData.email.trim(), formData.password);
     setLoading(false);
 
     if (result.success) {
@@ -103,38 +110,67 @@ const Login = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
               Email Address
             </label>
             <input
+              id="login-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="you@example.com"
-              required
-              className="w-full px-4 py-3 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              autoComplete="email"
+              aria-invalid={Boolean(fieldErrors.email)}
+              className={`w-full px-4 py-3 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.email
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.email && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                 Password
               </label>
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="text-[11px] font-bold text-[#65A30D] hover:underline cursor-pointer"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
             <input
-              type="password"
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
               name="password"
               value={formData.password}
               onChange={handleChange}
               placeholder="••••••••"
-              required
-              className="w-full px-4 py-3 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              autoComplete="current-password"
+              aria-invalid={Boolean(fieldErrors.password)}
+              className={`w-full px-4 py-3 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.password
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.password && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.password}</p>
+            )}
           </div>
+
+          <p className="text-[11px] text-slate-400">
+            Demo account: <strong className="text-slate-600">rajeev@example.com</strong> / <strong className="text-slate-600">password123</strong>
+          </p>
 
           <button
             type="submit"

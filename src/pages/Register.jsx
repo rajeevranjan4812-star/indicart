@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { validateRegistrationInput } from '../utils/validation';
 
 const Register = () => {
   const { register, loginWithGoogle } = useAuth();
@@ -17,45 +18,35 @@ const Register = () => {
     confirmPassword: '',
   });
 
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+    setFieldErrors((prev) => ({ ...prev, [name]: '' }));
     setError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-      setError('Please fill in all required fields.');
-      return;
-    }
-
-    if (!formData.email.includes('@') || !formData.email.includes('.')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long.');
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match.');
+    const validation = validateRegistrationInput(formData);
+    if (!validation.valid) {
+      setFieldErrors(validation.errors);
+      setError(validation.message);
       return;
     }
 
     setLoading(true);
     const result = await register({
-      name: formData.name,
-      email: formData.email,
+      name: formData.name.trim(),
+      email: formData.email.trim(),
       password: formData.password,
     });
     setLoading(false);
@@ -124,65 +115,110 @@ const Register = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            <label htmlFor="register-name" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
               Full Name
             </label>
             <input
+              id="register-name"
               type="text"
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="John Doe"
-              required
-              className="w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              placeholder="Rajeev Ranjan"
+              autoComplete="name"
+              aria-invalid={Boolean(fieldErrors.name)}
+              className={`w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.name
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.name && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.name}</p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            <label htmlFor="register-email" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
               Email Address
             </label>
             <input
+              id="register-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="you@example.com"
-              required
-              className="w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              autoComplete="email"
+              aria-invalid={Boolean(fieldErrors.email)}
+              className={`w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.email
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.email && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="register-password" className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="text-[11px] font-bold text-[#65A30D] hover:underline cursor-pointer"
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             <input
-              type="password"
+              id="register-password"
+              type={showPassword ? 'text' : 'password'}
               name="password"
               value={formData.password}
               onChange={handleChange}
               placeholder="Minimum 6 characters"
-              required
-              className="w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              autoComplete="new-password"
+              aria-invalid={Boolean(fieldErrors.password)}
+              className={`w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.password
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.password && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.password}</p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            <label htmlFor="register-confirm-password" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
               Confirm Password
             </label>
             <input
-              type="password"
+              id="register-confirm-password"
+              type={showPassword ? 'text' : 'password'}
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="Re-enter password"
-              required
-              className="w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border border-slate-200/80 rounded-xl focus:bg-white focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/20 transition text-slate-900 font-medium"
+              autoComplete="new-password"
+              aria-invalid={Boolean(fieldErrors.confirmPassword)}
+              className={`w-full px-4 py-2.5 text-sm bg-[#F8F7FC] border rounded-xl focus:bg-white focus:ring-2 transition text-slate-900 font-medium ${
+                fieldErrors.confirmPassword
+                  ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
+                  : 'border-slate-200/80 focus:border-[#84CC16] focus:ring-[#84CC16]/20'
+              }`}
             />
+            {fieldErrors.confirmPassword && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">{fieldErrors.confirmPassword}</p>
+            )}
           </div>
 
           <button
