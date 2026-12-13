@@ -16,6 +16,12 @@ import {
   STANDARD_SHIPPING_FEE,
 } from '../utils/cartCalculations';
 import { formatCurrency } from '../utils/formatCurrency';
+import {
+  isValidIndianPhone,
+  isValidIndianPinCode,
+  validatePaymentSelection,
+  formatCardLast4,
+} from '../utils/validation';
 import Button from '../components/common/Button';
 import ProductImage from '../components/common/ProductImage';
 
@@ -29,20 +35,40 @@ import ProductImage from '../components/common/ProductImage';
 
 // Yup Validation Schema for Address Form
 const addressSchema = yup.object().shape({
-  fullName: yup.string().trim().required('Full Name is required'),
+  fullName: yup
+    .string()
+    .trim()
+    .min(2, 'Full Name must be at least 2 characters')
+    .required('Full Name is required'),
   phone: yup
     .string()
     .trim()
-    .matches(/^[0-9+\s-]{10,15}$/, 'Enter a valid 10-digit phone number')
-    .required('Phone number is required'),
-  address: yup.string().trim().required('Street address is required'),
-  city: yup.string().trim().required('City is required'),
-  state: yup.string().trim().required('State is required'),
+    .required('Phone number is required')
+    .test('valid-indian-phone', 'Enter a valid 10-digit Indian mobile number', (val) =>
+      isValidIndianPhone(val || '')
+    ),
+  address: yup
+    .string()
+    .trim()
+    .min(5, 'Enter complete flat/house number and street address')
+    .required('Street address is required'),
+  city: yup
+    .string()
+    .trim()
+    .min(2, 'Enter a valid city name')
+    .required('City is required'),
+  state: yup
+    .string()
+    .trim()
+    .min(2, 'Enter a valid state name')
+    .required('State is required'),
   postalCode: yup
     .string()
     .trim()
-    .matches(/^[0-9]{6}$/, 'Postal PIN code must be exactly 6 digits')
-    .required('Postal code is required'),
+    .required('Postal code is required')
+    .test('valid-indian-pin', 'Enter a valid 6-digit Indian PIN code', (val) =>
+      isValidIndianPinCode(val || '')
+    ),
 });
 
 const Checkout = () => {
@@ -84,6 +110,7 @@ const Checkout = () => {
     cardExpiry: '',
     cardCvv: '',
   });
+  const [paymentFieldErrors, setPaymentFieldErrors] = useState({});
   const [paymentError, setPaymentError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -109,21 +136,30 @@ const Checkout = () => {
     setStep(2);
   };
 
+  // Validate payment details on Step 3 before advancing to Review Summary
+  const handleContinueToReview = () => {
+    const validation = validatePaymentSelection(paymentMethod, paymentDetails);
+    if (!validation.valid) {
+      setPaymentFieldErrors(validation.errors);
+      setPaymentError(validation.message);
+      return;
+    }
+    setPaymentFieldErrors({});
+    setPaymentError('');
+    setStep(4);
+  };
+
   // Payment Validation & Final Order Submission via Redux Thunk
   const handlePlaceOrder = async () => {
-    if (paymentMethod === 'upi' && !paymentDetails.upiId.trim()) {
-      setPaymentError('Please enter a valid UPI ID (e.g. name@upi).');
+    const validation = validatePaymentSelection(paymentMethod, paymentDetails);
+    if (!validation.valid) {
+      setPaymentFieldErrors(validation.errors);
+      setPaymentError(validation.message);
+      setStep(3);
       return;
     }
 
-    if (
-      paymentMethod === 'card' &&
-      (!paymentDetails.cardNumber || !paymentDetails.cardExpiry || !paymentDetails.cardCvv)
-    ) {
-      setPaymentError('Please complete all credit/debit card fields.');
-      return;
-    }
-
+    setPaymentFieldErrors({});
     setPaymentError('');
     setIsSubmitting(true);
 
@@ -146,8 +182,8 @@ const Checkout = () => {
         paymentMethod === 'cod'
           ? 'Cash on Delivery'
           : paymentMethod === 'upi'
-          ? `UPI (${paymentDetails.upiId})`
-          : 'Credit / Debit Card',
+          ? `UPI (${paymentDetails.upiId.trim()})`
+          : `Card ending •••• ${formatCardLast4(paymentDetails.cardNumber)}`,
     };
 
     try {
@@ -173,28 +209,39 @@ const Checkout = () => {
             { num: 2, label: 'Delivery' },
             { num: 3, label: 'Payment' },
             { num: 4, label: 'Summary' },
-          ].map((st) => (
-            <div key={st.num} className="flex flex-col items-center text-center">
-              <div
-                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-black text-xs sm:text-sm transition ${
-                  step === st.num
-                    ? 'bg-[#5B3DF5] text-white ring-4 ring-[#5B3DF5]/20 shadow-md scale-105'
-                    : step > st.num
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200/60 text-slate-400'
+          ].map((st) => {
+            const canJumpBack = st.num < step;
+            return (
+              <button
+                key={st.num}
+                type="button"
+                disabled={!canJumpBack}
+                onClick={() => canJumpBack && setStep(st.num)}
+                className={`flex flex-col items-center text-center ${
+                  canJumpBack ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
-                {step > st.num ? '✓' : st.num}
-              </div>
-              <span
-                className={`text-[11px] sm:text-xs font-bold mt-2 ${
-                  step === st.num ? 'text-[#5B3DF5]' : 'text-slate-500'
-                }`}
-              >
-                {st.label}
-              </span>
-            </div>
-          ))}
+                <div
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-black text-xs sm:text-sm transition ${
+                    step === st.num
+                      ? 'bg-[#84CC16] text-[#0A0A0A] ring-4 ring-[#84CC16]/25 shadow-md scale-105'
+                      : step > st.num
+                      ? 'bg-[#0A0A0A] text-[#84CC16]'
+                      : 'bg-slate-200/60 text-slate-400'
+                  }`}
+                >
+                  {step > st.num ? '✓' : st.num}
+                </div>
+                <span
+                  className={`text-[11px] sm:text-xs font-bold mt-2 ${
+                    step === st.num ? 'text-[#65A30D]' : 'text-slate-500'
+                  }`}
+                >
+                  {st.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -337,11 +384,11 @@ const Checkout = () => {
                       key={option.id}
                       onClick={() => setDeliveryMethod(option)}
                       className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition ${
-                        isSelected ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
+                        isSelected ? 'border-[#84CC16] bg-lime-50/50 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center space-x-3">
-                        <input type="radio" checked={isSelected} readOnly className="w-4 h-4 text-[#5B3DF5]" />
+                        <input type="radio" checked={isSelected} readOnly className="w-4 h-4 accent-[#65A30D]" />
                         <div>
                           <h4 className="text-sm font-bold text-slate-900">{option.name}</h4>
                           <p className="text-xs text-slate-500">{option.description}</p>
@@ -384,12 +431,16 @@ const Checkout = () => {
               <div className="space-y-3">
                 {/* Cash on Delivery */}
                 <label
-                  onClick={() => { setPaymentMethod('cod'); setPaymentError(''); }}
+                  onClick={() => {
+                    setPaymentMethod('cod');
+                    setPaymentError('');
+                    setPaymentFieldErrors({});
+                  }}
                   className={`p-4 rounded-2xl border-2 flex items-start space-x-3 cursor-pointer transition ${
-                    paymentMethod === 'cod' ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
+                    paymentMethod === 'cod' ? 'border-[#84CC16] bg-lime-50/50 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
                   }`}
                 >
-                  <input type="radio" checked={paymentMethod === 'cod'} readOnly className="w-4 h-4 text-[#5B3DF5] mt-1" />
+                  <input type="radio" checked={paymentMethod === 'cod'} readOnly className="w-4 h-4 accent-[#65A30D] mt-1" />
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">Cash on Delivery (COD)</h4>
                     <p className="text-xs text-slate-500">Pay cash upon receiving package at your doorstep.</p>
@@ -398,72 +449,138 @@ const Checkout = () => {
 
                 {/* UPI */}
                 <div
-                  onClick={() => { setPaymentMethod('upi'); setPaymentError(''); }}
+                  onClick={() => {
+                    setPaymentMethod('upi');
+                    setPaymentError('');
+                    setPaymentFieldErrors({});
+                  }}
                   className={`p-4 rounded-2xl border-2 cursor-pointer transition space-y-3 ${
-                    paymentMethod === 'upi' ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
+                    paymentMethod === 'upi' ? 'border-[#84CC16] bg-lime-50/50 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
-                    <input type="radio" checked={paymentMethod === 'upi'} readOnly className="w-4 h-4 text-[#5B3DF5]" />
+                    <input type="radio" checked={paymentMethod === 'upi'} readOnly className="w-4 h-4 accent-[#65A30D]" />
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">UPI Payment (GPay / PhonePe / Paytm)</h4>
-                      <p className="text-xs text-slate-500">Instant UPI checkout</p>
+                      <p className="text-xs text-slate-500">Validate your UPI ID for order checkout</p>
                     </div>
                   </div>
 
                   {paymentMethod === 'upi' && (
-                    <div className="pt-2 pl-7">
+                    <div className="pt-2 pl-7 space-y-1">
                       <input
                         type="text"
+                        aria-label="UPI ID"
                         placeholder="Enter UPI ID (e.g. username@upi)"
                         value={paymentDetails.upiId}
-                        onChange={(e) => setPaymentDetails({ ...paymentDetails, upiId: e.target.value })}
-                        className="w-full max-w-sm px-3.5 py-2.5 text-xs bg-white border border-slate-200/80 rounded-xl font-medium"
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          setPaymentDetails({ ...paymentDetails, upiId: e.target.value });
+                          setPaymentFieldErrors((prev) => ({ ...prev, upiId: '' }));
+                          setPaymentError('');
+                        }}
+                        className={`w-full max-w-sm px-3.5 py-2.5 text-xs bg-white border rounded-xl font-medium ${
+                          paymentFieldErrors.upiId ? 'border-rose-500' : 'border-slate-200/80'
+                        }`}
                       />
+                      {paymentFieldErrors.upiId && (
+                        <p className="text-[11px] font-bold text-rose-600">{paymentFieldErrors.upiId}</p>
+                      )}
                     </div>
                   )}
                 </div>
 
                 {/* Credit/Debit Card */}
                 <div
-                  onClick={() => { setPaymentMethod('card'); setPaymentError(''); }}
+                  onClick={() => {
+                    setPaymentMethod('card');
+                    setPaymentError('');
+                    setPaymentFieldErrors({});
+                  }}
                   className={`p-4 rounded-2xl border-2 cursor-pointer transition space-y-3 ${
-                    paymentMethod === 'card' ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
+                    paymentMethod === 'card' ? 'border-[#84CC16] bg-lime-50/50 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center space-x-3">
-                    <input type="radio" checked={paymentMethod === 'card'} readOnly className="w-4 h-4 text-[#5B3DF5]" />
+                    <input type="radio" checked={paymentMethod === 'card'} readOnly className="w-4 h-4 accent-[#65A30D]" />
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">Credit / Debit Card</h4>
-                      <p className="text-xs text-slate-500">Visa, MasterCard, RuPay</p>
+                      <p className="text-xs text-slate-500">Visa, MasterCard, RuPay (only last 4 digits saved)</p>
                     </div>
                   </div>
 
                   {paymentMethod === 'card' && (
-                    <div className="pt-2 pl-7 space-y-2 max-w-sm">
-                      <input
-                        type="text"
-                        placeholder="Card Number (e.g. 4111 2222 3333 4444)"
-                        value={paymentDetails.cardNumber}
-                        onChange={(e) => setPaymentDetails({ ...paymentDetails, cardNumber: e.target.value })}
-                        className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl font-medium"
-                      />
-                      <div className="grid grid-cols-2 gap-2">
+                    <div className="pt-2 pl-7 space-y-2 max-w-sm" onClick={(e) => e.stopPropagation()}>
+                      <div>
                         <input
                           type="text"
-                          placeholder="MM / YY"
-                          value={paymentDetails.cardExpiry}
-                          onChange={(e) => setPaymentDetails({ ...paymentDetails, cardExpiry: e.target.value })}
-                          className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl font-medium"
+                          inputMode="numeric"
+                          aria-label="Card Number"
+                          maxLength={23}
+                          placeholder="Card Number (e.g. 4111 1111 1111 1111)"
+                          value={paymentDetails.cardNumber}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 19);
+                            const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
+                            setPaymentDetails({ ...paymentDetails, cardNumber: formatted });
+                            setPaymentFieldErrors((prev) => ({ ...prev, cardNumber: '' }));
+                            setPaymentError('');
+                          }}
+                          className={`w-full px-3.5 py-2 text-xs bg-white border rounded-xl font-medium ${
+                            paymentFieldErrors.cardNumber ? 'border-rose-500' : 'border-slate-200'
+                          }`}
                         />
-                        <input
-                          type="password"
-                          placeholder="CVV"
-                          maxLength={4}
-                          value={paymentDetails.cardCvv}
-                          onChange={(e) => setPaymentDetails({ ...paymentDetails, cardCvv: e.target.value })}
-                          className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl font-medium"
-                        />
+                        {paymentFieldErrors.cardNumber && (
+                          <p className="text-[11px] font-bold text-rose-600 mt-1">{paymentFieldErrors.cardNumber}</p>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            aria-label="Card Expiry MM/YY"
+                            maxLength={5}
+                            placeholder="MM/YY"
+                            value={paymentDetails.cardExpiry}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              const formatted =
+                                digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+                              setPaymentDetails({ ...paymentDetails, cardExpiry: formatted });
+                              setPaymentFieldErrors((prev) => ({ ...prev, cardExpiry: '' }));
+                              setPaymentError('');
+                            }}
+                            className={`w-full px-3.5 py-2 text-xs bg-white border rounded-xl font-medium ${
+                              paymentFieldErrors.cardExpiry ? 'border-rose-500' : 'border-slate-200'
+                            }`}
+                          />
+                          {paymentFieldErrors.cardExpiry && (
+                            <p className="text-[11px] font-bold text-rose-600 mt-1">{paymentFieldErrors.cardExpiry}</p>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            aria-label="Card CVV"
+                            placeholder="CVV"
+                            maxLength={4}
+                            value={paymentDetails.cardCvv}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              setPaymentDetails({ ...paymentDetails, cardCvv: digits });
+                              setPaymentFieldErrors((prev) => ({ ...prev, cardCvv: '' }));
+                              setPaymentError('');
+                            }}
+                            className={`w-full px-3.5 py-2 text-xs bg-white border rounded-xl font-medium ${
+                              paymentFieldErrors.cardCvv ? 'border-rose-500' : 'border-slate-200'
+                            }`}
+                          />
+                          {paymentFieldErrors.cardCvv && (
+                            <p className="text-[11px] font-bold text-rose-600 mt-1">{paymentFieldErrors.cardCvv}</p>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -476,8 +593,8 @@ const Checkout = () => {
                 </Button>
                 <button
                   type="button"
-                  onClick={() => setStep(4)}
-                  className="btn-purple-gradient py-3 px-6 rounded-full font-bold text-xs text-white shadow-md cursor-pointer hover:shadow-lg transition"
+                  onClick={handleContinueToReview}
+                  className="btn-lime-gradient py-3 px-6 rounded-full font-black text-xs text-[#0A0A0A] shadow-md cursor-pointer hover:shadow-lg transition"
                 >
                   Review Order &rarr;
                 </button>
@@ -513,7 +630,11 @@ const Checkout = () => {
                   <div className="border-t border-slate-200 pt-2">
                     <span className="font-bold uppercase tracking-wider text-slate-500">Payment Option</span>
                     <p className="font-extrabold text-slate-900">
-                      {paymentMethod === 'cod' ? 'Cash on Delivery' : paymentMethod === 'upi' ? `UPI (${paymentDetails.upiId})` : 'Credit / Debit Card'}
+                      {paymentMethod === 'cod'
+                        ? 'Cash on Delivery'
+                        : paymentMethod === 'upi'
+                        ? `UPI (${paymentDetails.upiId.trim()})`
+                        : `Card ending •••• ${formatCardLast4(paymentDetails.cardNumber)}`}
                     </p>
                   </div>
                 </div>
@@ -600,7 +721,7 @@ const Checkout = () => {
 
           <div className="border-t border-slate-200/80 pt-3 flex items-center justify-between">
             <span className="text-base font-black text-slate-900">Total Payable</span>
-            <span className="text-xl font-black text-[#5B3DF5]">{formatCurrency(totals.grandTotal)}</span>
+            <span className="text-xl font-black text-[#0A0A0A]">{formatCurrency(totals.grandTotal)}</span>
           </div>
         </div>
       </div>
