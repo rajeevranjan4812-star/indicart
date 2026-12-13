@@ -7,7 +7,14 @@ import { useDispatch } from 'react-redux';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { placeOrderThunk } from '../features/orders/ordersSlice';
-import { calculateCartTotals, calculateItemTotal } from '../utils/cartCalculations';
+import {
+  calculateCartTotals,
+  calculateItemTotal,
+  DELIVERY_OPTIONS,
+  EXPRESS_SHIPPING_FEE,
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+} from '../utils/cartCalculations';
 import { formatCurrency } from '../utils/formatCurrency';
 import Button from '../components/common/Button';
 import ProductImage from '../components/common/ProductImage';
@@ -67,12 +74,7 @@ const Checkout = () => {
   const [savedAddress, setSavedAddress] = useState(null);
 
   // Delivery Method State
-  const [deliveryMethod, setDeliveryMethod] = useState({
-    id: 'standard',
-    name: 'Standard Delivery',
-    time: '3 - 5 Business Days',
-    fee: null,
-  });
+  const [deliveryMethod, setDeliveryMethod] = useState(DELIVERY_OPTIONS[0]);
 
   // Payment Method State
   const [paymentMethod, setPaymentMethod] = useState('cod');
@@ -86,7 +88,7 @@ const Checkout = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Calculate Totals considering selected Delivery Method
-  const deliveryFeeOverride = deliveryMethod.id === 'express' ? 120 : null;
+  const deliveryFeeOverride = deliveryMethod.id === 'express' ? EXPRESS_SHIPPING_FEE : null;
   const totals = calculateCartTotals(cartItems, appliedCoupon, deliveryFeeOverride);
 
   if (cartItems.length === 0) {
@@ -321,39 +323,34 @@ const Checkout = () => {
               </h2>
 
               <div className="space-y-3">
-                <label
-                  onClick={() => setDeliveryMethod({ id: 'standard', name: 'Standard Delivery', time: '3 - 5 Business Days', fee: null })}
-                  className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition ${
-                    deliveryMethod.id === 'standard' ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3">
-                    <input type="radio" checked={deliveryMethod.id === 'standard'} readOnly className="w-4 h-4 text-[#5B3DF5]" />
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">Standard Delivery</h4>
-                      <p className="text-xs text-slate-500">Delivered within 3 - 5 Business Days</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-black text-slate-900">
-                    {totals.subtotal >= 499 ? 'FREE' : '₹50'}
-                  </span>
-                </label>
+                {DELIVERY_OPTIONS.map((option) => {
+                  const isSelected = deliveryMethod.id === option.id;
+                  const displayFee =
+                    option.fee === null
+                      ? totals.subtotal >= FREE_SHIPPING_THRESHOLD
+                        ? 'FREE'
+                        : formatCurrency(STANDARD_SHIPPING_FEE)
+                      : formatCurrency(option.fee);
 
-                <label
-                  onClick={() => setDeliveryMethod({ id: 'express', name: 'Express Air Delivery', time: '1 - 2 Business Days', fee: 120 })}
-                  className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition ${
-                    deliveryMethod.id === 'express' ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center space-x-3">
-                    <input type="radio" checked={deliveryMethod.id === 'express'} readOnly className="w-4 h-4 text-[#5B3DF5]" />
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">Express Air Delivery</h4>
-                      <p className="text-xs text-slate-500">Priority processing, delivered within 1 - 2 days</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-black text-slate-900">₹120</span>
-                </label>
+                  return (
+                    <label
+                      key={option.id}
+                      onClick={() => setDeliveryMethod(option)}
+                      className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition ${
+                        isSelected ? 'border-[#5B3DF5] bg-[#5B3DF5]/5 shadow-xs' : 'border-slate-200/80 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <input type="radio" checked={isSelected} readOnly className="w-4 h-4 text-[#5B3DF5]" />
+                        <div>
+                          <h4 className="text-sm font-bold text-slate-900">{option.name}</h4>
+                          <p className="text-xs text-slate-500">{option.description}</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-slate-900">{displayFee}</span>
+                    </label>
+                  );
+                })}
               </div>
 
               <div className="pt-4 flex items-center justify-between">

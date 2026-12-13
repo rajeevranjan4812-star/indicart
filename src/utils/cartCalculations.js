@@ -3,7 +3,39 @@
  */
 export const FREE_SHIPPING_THRESHOLD = 499;
 export const STANDARD_SHIPPING_FEE = 50;
+export const EXPRESS_SHIPPING_FEE = 120;
 export const GST_RATE = 0.18;
+
+export const DELIVERY_OPTIONS = [
+  {
+    id: 'standard',
+    name: 'Standard Delivery',
+    time: '3 - 5 Business Days',
+    description: 'Delivered within 3 - 5 Business Days',
+    fee: null,
+  },
+  {
+    id: 'express',
+    name: 'Express Air Delivery',
+    time: '1 - 2 Business Days',
+    description: 'Priority processing, delivered within 1 - 2 days',
+    fee: EXPRESS_SHIPPING_FEE,
+  },
+];
+
+const roundCurrency = (value) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.round(value * 100) / 100;
+};
+
+/**
+ * Returns remaining amount needed to unlock free standard shipping.
+ */
+export const getFreeShippingRemaining = (subtotal) => {
+  const num = typeof subtotal === 'number' && Number.isFinite(subtotal) ? subtotal : 0;
+  if (num <= 0 || num >= FREE_SHIPPING_THRESHOLD) return 0;
+  return roundCurrency(FREE_SHIPPING_THRESHOLD - num);
+};
 
 /**
  * Calculates individual line item total safely.
@@ -17,7 +49,7 @@ export const calculateItemTotal = (item) => {
       : 0;
   const rawQty = Math.floor(Number(item.quantity));
   const qty = Number.isFinite(rawQty) && rawQty >= 1 ? rawQty : 1;
-  return Math.round(price * qty * 100) / 100;
+  return roundCurrency(price * qty);
 };
 
 /**
@@ -27,8 +59,8 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
   const safeItems = Array.isArray(items) ? items : [];
 
   // 1. Calculate Raw Subtotal & Product Level Savings
-  let subtotal = 0;
-  let totalProductSavings = 0;
+  let rawSubtotal = 0;
+  let rawProductSavings = 0;
   let totalItemCount = 0;
 
   safeItems.forEach((item) => {
@@ -43,7 +75,7 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
     const rawQty = Math.floor(Number(item.quantity));
     const qty = Number.isFinite(rawQty) && rawQty >= 1 ? rawQty : 1;
 
-    subtotal += itemPrice * qty;
+    rawSubtotal += itemPrice * qty;
     totalItemCount += qty;
 
     const originalPrice =
@@ -52,16 +84,20 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
         : 0;
 
     if (originalPrice > itemPrice) {
-      totalProductSavings += (originalPrice - itemPrice) * qty;
+      rawProductSavings += (originalPrice - itemPrice) * qty;
     } else if (
       typeof item.discountPercentage === 'number' &&
+      Number.isFinite(item.discountPercentage) &&
       item.discountPercentage > 0 &&
       item.discountPercentage < 100
     ) {
       const calculatedOriginal = itemPrice / (1 - item.discountPercentage / 100);
-      totalProductSavings += (calculatedOriginal - itemPrice) * qty;
+      rawProductSavings += (calculatedOriginal - itemPrice) * qty;
     }
   });
+
+  const subtotal = roundCurrency(rawSubtotal);
+  const totalProductSavings = Math.max(0, roundCurrency(rawProductSavings));
 
   // 2. Calculate Coupon Discount Amount with minSubtotal compliance
   let couponDiscount = 0;
@@ -79,14 +115,14 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
             ? appliedCoupon.discount
             : 0;
         const discountPercent = Math.max(0, Math.min(100, rawDiscount));
-        couponDiscount = Math.round(((subtotal * discountPercent) / 100) * 100) / 100;
+        couponDiscount = roundCurrency((subtotal * discountPercent) / 100);
       } else if (appliedCoupon.type === 'flat') {
         const rawFlat =
           typeof appliedCoupon.discount === 'number' && Number.isFinite(appliedCoupon.discount)
             ? appliedCoupon.discount
             : 0;
         const flatDiscount = Math.max(0, rawFlat);
-        couponDiscount = Math.min(flatDiscount, subtotal);
+        couponDiscount = roundCurrency(Math.min(flatDiscount, subtotal));
       }
     }
   }
@@ -94,10 +130,10 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
   // Ensure coupon discount never exceeds subtotal
   couponDiscount = Math.min(couponDiscount, subtotal);
 
-  const taxableSubtotal = Math.max(0, subtotal - couponDiscount);
+  const taxableSubtotal = Math.max(0, roundCurrency(subtotal - couponDiscount));
 
   // 3. Tax Calculation (18% GST on net taxable subtotal, rounded to 2 decimals)
-  const tax = taxableSubtotal > 0 ? Math.round(taxableSubtotal * GST_RATE * 100) / 100 : 0;
+  const tax = taxableSubtotal > 0 ? roundCurrency(taxableSubtotal * GST_RATE) : 0;
 
   // 4. Shipping Calculation (Free above FREE_SHIPPING_THRESHOLD, else STANDARD_SHIPPING_FEE; empty cart = 0)
   let shipping = 0;
@@ -108,7 +144,7 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
       typeof deliveryFeeOverride === 'number' &&
       Number.isFinite(deliveryFeeOverride) &&
       deliveryFeeOverride >= 0
-        ? Math.round(deliveryFeeOverride * 100) / 100
+        ? roundCurrency(deliveryFeeOverride)
         : 0;
   } else if (subtotal < FREE_SHIPPING_THRESHOLD) {
     shipping = STANDARD_SHIPPING_FEE;
@@ -117,13 +153,13 @@ export const calculateCartTotals = (items = [], appliedCoupon = null, deliveryFe
   }
 
   // 5. Grand Total Calculation
-  const grandTotal = Math.round((taxableSubtotal + tax + shipping) * 100) / 100;
+  const grandTotal = roundCurrency(taxableSubtotal + tax + shipping);
 
   return {
-    subtotal: Math.round(subtotal * 100) / 100,
-    totalProductSavings: Math.round(totalProductSavings * 100) / 100,
+    subtotal,
+    totalProductSavings,
     couponDiscount,
-    taxableSubtotal: Math.round(taxableSubtotal * 100) / 100,
+    taxableSubtotal,
     tax,
     shipping,
     grandTotal,

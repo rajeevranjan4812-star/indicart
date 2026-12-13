@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { formatCurrency } from '../utils/formatCurrency';
-import { calculateItemTotal, FREE_SHIPPING_THRESHOLD } from '../utils/cartCalculations';
+import {
+  calculateItemTotal,
+  getFreeShippingRemaining,
+} from '../utils/cartCalculations';
 import Button from '../components/common/Button';
 import EmptyState from '../components/common/EmptyState';
 import ProductImage from '../components/common/ProductImage';
@@ -361,9 +364,9 @@ const Cart = () => {
                 </span>
               </div>
 
-              {totals.subtotal > 0 && totals.subtotal < FREE_SHIPPING_THRESHOLD && (
+              {getFreeShippingRemaining(totals.subtotal) > 0 && (
                 <p className="text-[10px] text-amber-800 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                  Add {formatCurrency(FREE_SHIPPING_THRESHOLD - totals.subtotal)} more to unlock <strong>FREE Shipping</strong>!
+                  Add {formatCurrency(getFreeShippingRemaining(totals.subtotal))} more to unlock <strong>FREE Shipping</strong>!
                 </p>
               )}
             </div>
